@@ -16,11 +16,14 @@ jobs:
       - name: Preparer le projet
         run: |
           set -euo pipefail
-          unzip -oq "projet (1).zip" -d projet
+          ZIP=""
+          for z in *.zip; do
+            if unzip -p "$z" src/macroterminal/boot.py 2>/dev/null | grep -q 'correctif-4'; then ZIP="$z"; fi
+          done
+          if [ -z "$ZIP" ]; then echo "ERREUR : aucun zip a jour (correctif-4) dans le depot. Envoie le nouveau projet.zip."; exit 1; fi
+          echo "Zip utilise : $ZIP"
+          unzip -oq "$ZIP" -d projet
           python -m pip install -q briefcase
-          echo "--- verification du correctif ---"
-          grep -n 'VERSION' projet/src/macroterminal/boot.py || true
-          if ! grep -q 'correctif-3' projet/src/macroterminal/boot.py; then echo "ERREUR : le zip est l'ANCIENNE version. Renvoie le nouveau projet.zip sur GitHub."; exit 1; fi
 
       - name: Creer l'application iOS
         working-directory: projet
@@ -43,4 +46,6 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: MacroTerminal-ipa
+          path: MacroTerminal.ipa
+
           path: MacroTerminal.ipa
