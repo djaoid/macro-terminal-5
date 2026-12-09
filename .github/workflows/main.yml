@@ -1,0 +1,46 @@
+name: IPA complet
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Preparer le projet
+        run: |
+          set -euo pipefail
+          unzip -oq "projet (1).zip" -d projet
+          python -m pip install -q briefcase
+          echo "--- verification du correctif ---"
+          grep -n 'VERSION' projet/src/macroterminal/boot.py || true
+          if ! grep -q 'correctif-3' projet/src/macroterminal/boot.py; then echo "ERREUR : le zip est l'ANCIENNE version. Renvoie le nouveau projet.zip sur GitHub."; exit 1; fi
+
+      - name: Creer l'application iOS
+        working-directory: projet
+        run: briefcase create iOS --no-input
+
+      - name: Compiler pour iPhone (sans signature)
+        working-directory: projet
+        run: |
+          set -euo pipefail
+          PROJ=$(find build -maxdepth 5 -name '*.xcodeproj' | head -1)
+          echo "Projet : $PROJ"
+          xcodebuild -project "$PROJ" -configuration Release -sdk iphoneos SYMROOT="$PWD/sortie" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO EXPANDED_CODE_SIGN_IDENTITY=- build
+          APP=$(find sortie -maxdepth 2 -name '*.app' -type d | head -1)
+          test -n "$APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry ../MacroTerminal.ipa Payload
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: MacroTerminal-ipa
+          path: MacroTerminal.ipa
