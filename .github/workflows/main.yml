@@ -47,5 +47,3 @@ jobs:
         with:
           name: MacroTerminal-ipa
           path: MacroTerminal.ipa
-
-          path: MacroTerminal.ipa
